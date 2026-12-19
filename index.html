@@ -1,0 +1,290 @@
+<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>班表轉換</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111111"><link rel="icon" href="icon-192.png"><style>body{margin:0;background:radial-gradient(ellipse at top,#1a1710,#070706 60%);color:#ece7db;font-family:"PingFang TC","Heiti TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:900px;margin:auto;padding:22px 16px 40px}
+h1{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;color:#e8cf9a;letter-spacing:.3em;font-size:26px;text-align:center;margin:8px 0 4px;font-weight:700}
+h1::after{content:"SCHEDULE";display:block;font-size:10px;letter-spacing:.5em;color:#8a744a;margin-top:6px}
+.tabs{display:flex;gap:6px;margin:18px 0}
+.tabs button{flex:1;letter-spacing:.12em}
+button{min-height:42px;padding:8px 14px;background:linear-gradient(160deg,rgba(201,162,39,.10),rgba(255,255,255,.015));color:#d8c493;border:1px solid rgba(201,162,39,.4);border-radius:999px;cursor:pointer;font-family:inherit}
+button.active,button.primary{background:linear-gradient(160deg,#e8cf9a,#b8934f);color:#171307;font-weight:700;border-color:#d8bc82}
+.box{border:1px solid rgba(201,162,39,.45);outline:1px solid rgba(201,162,39,.15);outline-offset:3px;padding:14px;margin-bottom:16px;background:linear-gradient(180deg,#141310,#0d0d0c);border-radius:4px}
+.box b{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;color:#e8cf9a;letter-spacing:.18em;font-size:16px}
+textarea{width:100%;box-sizing:border-box;min-height:130px;margin:10px 0;background:#0a0a09;color:#ece7db;border:1px solid #2a261e;padding:10px;font-family:"Noto Sans TC",sans-serif;line-height:1.6;border-radius:4px}
+textarea:focus{outline:none;border-color:rgba(201,162,39,.6)}
+#convertAll{width:100%;font-size:17px;letter-spacing:.2em;padding:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1710;border:1px solid rgba(201,162,39,.5);color:#e8cf9a;padding:10px 20px;display:none;border-radius:999px;letter-spacing:.1em}</style></head><body><div class="wrap"><h1>班表整理工具</h1>
+<div class="tabs"><button data-p="1" class="active">1 貼原始班表</button><button data-p="2">2 各館班表</button><button data-p="3">3 名字清單</button><button data-p="4">4 刪除規則</button></div>
+<div style="margin-bottom:10px"><button id="editVenues">編輯館別</button></div><div id="venueEditor" style="display:none" class="box"></div><div id="page1"></div><button id="clearAllInputs" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><button id="convertAll" class="primary">一鍵轉換全部</button>
+<div id="page2" style="display:none"></div><div id="page3" style="display:none"></div><div id="page4" style="display:none"></div>
+</div><div class="toast" id="toast"></div>
+<script>
+var VENUES=[{n:1,name:"臺姬殿"},{n:2,name:"沐湯會"},{n:3,name:"愛寶"},{n:4,name:"建置中"},{n:5,name:"潘朵拉"},{n:6,name:"手中情"},{n:7,name:"伯爵"},{n:8,name:"大巨蛋"}];try{var _sv=JSON.parse(localStorage.getItem("scheduleVenues")||"null");if(_sv&&_sv.length)VENUES=_sv;}catch(e){}
+var currentVenue=1;
+function applyCustomRules(text){try{var all=JSON.parse(localStorage.getItem('customRulesByVenue')||'{}');var rules=(all[currentVenue]||'').split(/\n/).map(function(s){return s.trim();}).filter(Boolean);rules.forEach(function(w){var pattern=esc(w).replace(/ +/g,'\\s*').replace(/\\\(/g,'[\\(（]').replace(/\\\)/g,'[\\)）]');try{text=text.replace(new RegExp(pattern,'gi'),'');}catch(e){text=text.split(w).join('');}});}catch(e){}return text;}
+var DELETE_LIST = [
+"(strawberry cheese cake)","(dollar money)","(donut)","(macaroon)",
+"(sunny)","(crown)","(red ribbon)","(bomb)","(ace card)",
+"(cheese pizza)","(emoji)","(diamond)","(sparkle)","(sun)",
+"(bath tub)","(red heart)","(blue earrings)"
+];
+var NUM_WORDS = {zero:"0",one:"1",two:"2",three:"3",four:"4",five:"5",six:"6",seven:"7",eight:"8",nine:"9"};
+
+var input={value:""};
+
+function esc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+function countOf(text, re){ var m = text.match(re); return m? m.length: 0;}
+
+function convert(text){
+var removed = 0, numbers = 0, others = 0, notices = 0;
+
+// 1) 開頭公告整段刪除：(over 18 only) 開頭的段落，到空白行（或下一個人）為止
+var lines = text.split(/\r?\n/);
+var kept = [];
+for (var i = 0; i < lines.length; i++){
+if (/^\s*[\(（]over 18 only[\)）]/i.test(lines[i])){
+notices++;
+i++;
+while (i < lines.length && lines[i].trim()!== "" &&
+!/【[^】]+】/.test(lines[i]) && lines[i].trim()!== "未到班"){
+i++;
+}
+i--;
+continue;
+}
+kept.push(lines[i]);
+}
+text = kept.join("\n"); var fp=text.split("\n"); var firstPerson=fp.findIndex(l=>/【\d+】|【[^】]+】\s*\d{2}/.test(l)||/^[\s\S]{0,30}[\(（]\d{2}[\)）]\s*\S/.test(l.trim())&&!/over 18/i.test(l)); if(firstPerson>0){var head=fp.slice(0,firstPerson).filter(l=>/館|會館|週|今日|美容師可預約|\(one\)|\(1\)|\d{4}[.\/]\d{1,2}|\d{1,2}[.\/]\d{1,2}/.test(l)&&l.length<42).slice(0,3); text=head.concat(fp.slice(firstPerson)).join("\n");}
+
+text = applyCustomRules(text);
+// 1.5) 有意思的 emoji 標籤轉成真的 emoji
+var EMOJI_TAGS = {"(bikini)":"👙","(shower)":"🛁","(shower head)":"🚿","(note)":"🎵","(music)":"🎵","(popcorn)":"🍿","(glass of milk)":"🥛","(red check mark)":"✔","(check mark)":"✔","(cross mark)":"✕","(heart)":"❤️","(plus sign)":"+","(no)":"🚫","(musical note)":"🎵","(dragon)":"🐲"};
+Object.keys(EMOJI_TAGS).forEach(function(tag){
+  text = text.replace(new RegExp(esc(tag), "gi"), EMOJI_TAGS[tag]);
+});
+text = text.replace(/\((\d) stars?\)/gi, "$1⭐");
+text = text.replace(/\(\|\)(?=\((?:zero|one|two|three|four|five|six|seven|eight|nine)\)|\d)/gi, "1");
+text = text.replace(/🆕/g, "(新人)");
+text = text.replace(/[💎👑🪩🐳💰👍]/g, "");
+text = text.split("\n").filter(function(l){return !/祝業績|感謝您的蒞臨|全體員工/.test(l);}).join("\n");
+
+// 2) 原有刪除清單
+DELETE_LIST.forEach(function(tag){
+var re = new RegExp(esc(tag), "gi");
+removed += countOf(text, re);
+text = text.replace(re, "");
+});
+
+// 3) 數字／時段／套餐／新人／禁
+text = text.replace(/\((zero|one|two|three|four|five|six|seven|eight|nine)\)/gi, function(_, w){
+numbers++; return NUM_WORDS[w.toLowerCase()];
+});
+text = text.replace(/\(([0-9])\)/g, function(_, d){ numbers++; return d;});
+text = text.replace(/\(clock\)/gi, function(){ others++; return "時段";});
+text = text.replace(/\(bento\)/gi, function(){ others++; return "套餐";});
+text = text.replace(/\(don['\u2019]t touch\)/gi, function(){ others++; return "🈲️";});
+text = text.replace(/\(new\)/gi, function(){ others++; return "(新人)";});
+
+// 3.5) 括號英文後面接單價／身高體重的是英文名字，保護起來不刪
+text = text.replace(/\(([A-Za-z][A-Za-z'’.-]{1,19})\)(?=\s*\d{2}單|\s*\d{3}[./])/g, "【$1】");
+
+text = text.replace(/(\d{2}[.\/])\(([A-Ka-k])\)/g, "$1$2");
+text = text.replace(/\(([A-Ka-k])\)(?=奶)/g, "$1").replace(/真\(([A-Ka-k])\)/g, "真$1");
+text = text.replace(/\(\/\)/g, "/").replace(/\(\(\)/g, "(").replace(/\(\)\)/g, ")");
+
+// 4) 其他所有英文括號標籤一律刪除，中文括號保留
+text = text.replace(/[\(（][A-Za-z][A-Za-z0-9\s'\u2019.\-]*[\)）]/g, function(){ removed++; return "";});
+text = text.replace(/\(\*\)/g, function(){ removed++; return "";});
+text = text.replace(/\*/g, "");
+
+// 5) 名字旁邊的數字是金額（單價），保留不刪：【蘿莉】33、(33)悠悠、【35】彩花
+text = text.replace(/】\s+([\(（])/g, "】$1");
+
+// 6) 四位數時間保持原樣；身高體重斜線旁空格清掉
+text = text.replace(/(\d)\s*\/\s*(\d)/g, "$1/$2");
+
+// 6.5) 時段與符號正規化：動態要抓得到名字／金額／時段／身體密碼／新人
+text = text.replace(/\(<\)|\(>\)/g, "").replace(/[<>]/g, "");
+text = text.replace(/(\d{2}[.\/])\(([A-Ka-k])\)/g, "$1$2");
+text = text.replace(/\(([A-Ka-k])\)奶/g, "$1奶");
+text = text.replace(/⏰\s*/g, "");
+text = text.replace(/(\d)、(?=\d)/g, "$1.");
+text = text.split("\n").map(function(line){
+  if (/^\s*🈳/.test(line)) line = line.replace(/(\d)\s+(?=\d)/g, "$1.");
+  return line;
+}).join("\n");
+text = text.replace(/人到在約/g, "人到再約");
+text = text.replace(/(🈵️?){2,}/g, "🈵").replace(/(🈲️?){3,}/g, "🈲");
+text = text.split("\n").filter(function(line){
+  return !/^━+$/.test(line.trim()) &&
+    !/^\s*(?:\(emoji\))?\s*(?:本館全面|預約客不配合|客人進店須)/.test(line);
+}).join("\n");
+
+// 7) 簡潔排版：清行首行尾空格、壓掉連續空格與過多空白行
+text = text.split("\n").map(function(line){
+return line.replace(/[ \t]{2,}/g, " ").replace(/^[ \t]+/, "").replace(/[ \t]+$/, "");
+}).join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+/, "").replace(/\n+$/, "");
+
+text = applyCustomRules(text);
+// 8) 過濾未到班整段
+var cut=text.split("\n"); text=cut.filter(l=>!l.includes("未到班")).join("\n");
+// 請假失聯休檔：展開成一人一行
+(function(){
+  var ls = text.split("\n"), outL = [], inLeave = false;
+  ls.forEach(function(line){
+    if (/請假.*(?:失聯|休檔)|失聯.*休檔/.test(line)){
+      inLeave = true;
+      outL.push("請假失聯休檔");
+      return;
+    }
+    if (inLeave){
+      var m, re = /[\(（](\d{2})[\)）]\s*([^\s\(（]+)/g, found = false;
+      while ((m = re.exec(line)) !== null){ outL.push("(" + m[1] + ")" + m[2] + " 請假"); found = true; }
+      if (found) return;
+      if (line.trim() === "") return;
+      inLeave = false;
+    }
+    outL.push(line);
+  });
+  text = outL.join("\n");
+})();
+// 每個人之間空一行
+var out = [];
+text.split("\n").forEach(function(line){
+var isPerson = /【\d+】|【[^】]+】/.test(line) || /^[\(（]\d{2}[\)）]\s*\S/.test(line.trim()) || /^\(新人\)/.test(line.trim());
+if ((isPerson || line.trim() === "未到班") && out.length && out[out.length - 1].trim()!== ""){
+out.push("");
+}
+out.push(line);
+});
+text = out.join("\n");
+
+try{var ns=[]; var addName=function(n){n=(n||"").trim(); if(!/^\d{2}$/.test(n))n=n.replace(/(?:\d{3}[./]\d{2}(?:[./][A-Za-z])?|\d{2,})$/,""); if(n&&!ns.includes(n))ns.push(n);}; var EN="[A-Za-z][A-Za-z'’.-]{1,19}(?: [A-Z][A-Za-z'’.-]{1,19})?"; var nameRe=new RegExp("(?:\\(新人\\))?\\s*(?:【\\d+】|[（(]\\d{2}[）)])\\s*("+EN+"|[^\\s（(<]{1,12})|【([^】]{1,20})】|^\\s*("+EN+")\\s+(?=\\d{2}單|\\d{3}[./]\\d{2}[./][A-Ka-k])","gm"); text.replace(nameRe,function(_,a,b,c){addName(a||b||c||"");}); var el=document.getElementById("namesOnly"); if(el)el.value=ns.join("\n"); var nc=document.getElementById("nameCount"); if(nc)nc.textContent="共 "+ns.length+" 個";}catch(e){}
+return { text: text, removed: removed, numbers: numbers, others: others, notices: notices};
+}
+
+
+
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none';},2000);}
+function showPage(n){document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.p==n);});
+document.getElementById('page1').style.display=n==1?'block':'none';
+document.getElementById('convertAll').style.display=n==1?'block':'none';document.getElementById('clearAllInputs').style.display=n==1?'block':'none';
+document.getElementById('page2').style.display=n==2?'block':'none';
+document.getElementById('page3').style.display=n==3?'block':'none';document.getElementById('page4').style.display=n==4?'block':'none';var ev=document.getElementById('editVenues');if(ev)ev.parentElement.style.display=n==1?'block':'none';window.scrollTo(0,0);}
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){showPage(b.dataset.p);};});
+var saved={};try{saved=JSON.parse(localStorage.getItem('scheduleThreePageInputs')||'{}');if(!Object.keys(saved).length){var old=JSON.parse(localStorage.getItem('scheduleVenueTabs')||'{}');saved=old.inputs||{};}}catch(e){}
+VENUES.forEach(function(v){
+ var box=document.createElement('div');box.className='box';
+ box.innerHTML='<b>'+v.n+'館 '+v.name+'</b>';
+ var ta=document.createElement('textarea');ta.id='in'+v.n;ta.placeholder='貼 '+v.n+'館 '+v.name+' 原始班表';ta.value=saved[v.n]||'';
+ ta.oninput=function(){saved[v.n]=ta.value;localStorage.setItem('scheduleThreePageInputs',JSON.stringify(saved));};
+ box.appendChild(ta);document.getElementById('page1').appendChild(box);
+});
+function namesOf(text){var ns=[],EN="[A-Za-z][A-Za-z'’.-]{1,19}(?: [A-Z][A-Za-z'’.-]{1,19})?";
+ var re=new RegExp("(?:\\(新人\\))?\\s*(?:【\\d+】|[（(]\\d{2}[）)])\\s*("+EN+"|[^\\s（(<]{1,12})|【([^】]{1,20})】|^\\s*("+EN+")\\s+(?=\\d{2}單|\\d{3}[./]\\d{2}[./][A-Ka-k])","gm");
+ text.replace(re,function(_,a,b,c){var n=(a||b||c||'').trim();if(!/^\d{2}$/.test(n))n=n.replace(/(?:\d{3}[./]\d{2}(?:[./][A-Za-z])?|\d{2,})$/,'');if(n&&!ns.includes(n))ns.push(n);});return ns;}
+var SCHEDULE_API_URL="https://script.google.com/macros/s/AKfycbwZnOKEyIUMAyGua8AsaaEif8e69yoGjY3yF5tEWlIkzhEW7uDcNpCIB-U_O3reqQIZ/exec";
+function writeSchedule(list,btn){
+ if(!SCHEDULE_API_URL){alert('還沒填寫入網址，先不要按');return;}
+ var names=list.map(function(r){return r.v.n+'館 '+r.v.name;}).join('\n');
+ if(!confirm('這次寫入試算表：\n'+names+'\n\n沒寫的館不動。確定寫入？'))return;
+ var oldText=btn.textContent;btn.disabled=true;btn.textContent='寫入中…';
+ fetch(SCHEDULE_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:localStorage.getItem('banbiaoKey')||'',venues:list.map(function(r){return {n:r.v.n,text:r.text};})})})
+ .then(function(res){return res.text();})
+ .then(function(msg){
+  btn.disabled=false;btn.textContent=oldText;
+  if(msg.indexOf('OK')===0){alert(msg.replace('OK: ',''));toast('寫入完成');}
+  else{if(msg.indexOf('密碼')>-1){localStorage.removeItem('banbiaoKey');showGate();}alert('寫入失敗：'+msg.replace('ERROR: ',''));}
+ })
+ .catch(function(){
+  btn.disabled=false;btn.textContent=oldText;
+  alert('寫入失敗，網路或網址有問題，再試一次');
+ });
+}
+document.getElementById('convertAll').onclick=function(){
+ var p2=document.getElementById('page2'),p3=document.getElementById('page3');p2.innerHTML='';
+ p3.innerHTML='<button class="primary" id="dlAll" style="width:100%;margin-bottom:12px">一鍵下載全部館班表.txt</button>';
+ var results=[];
+ VENUES.forEach(function(v){
+  var raw=document.getElementById('in'+v.n).value.trim();if(!raw)return;
+  currentVenue=v.n;var out=convert(raw).text;var ns=namesOf(out);results.push({v:v,ns:ns,text:out});
+  var box=document.createElement('div');box.className='box';box.innerHTML='<b>'+v.n+'館 '+v.name+'</b>';
+  var ta=document.createElement('textarea');ta.value=out;ta.readOnly=true;
+  var btn=document.createElement('button');btn.className='primary';btn.textContent='複製 '+v.n+'館班表';
+  btn.onclick=function(){navigator.clipboard.writeText(ta.value);toast(v.n+'館已複製');};
+  var wbtn=document.createElement('button');wbtn.className='primary';wbtn.textContent='單獨寫入 '+v.n+'館';wbtn.style.marginLeft='8px';
+  wbtn.onclick=function(){writeSchedule([{v:v,text:out}],wbtn);};
+  box.appendChild(ta);box.appendChild(btn);box.appendChild(wbtn);p2.appendChild(box);
+  var nb=document.createElement('div');nb.className='box';nb.innerHTML='<b>'+v.n+'館 '+v.name+'（'+ns.length+'人）</b>';
+  var nta=document.createElement('textarea');nta.value=v.n+'館\n'+ns.join('\n');nta.readOnly=true;nb.appendChild(nta);var nbtn=document.createElement('button');nbtn.className='primary';nbtn.textContent='複製 '+v.n+'館名字';nbtn.onclick=function(){navigator.clipboard.writeText(nta.value);toast(v.n+'館名字已複製');};nb.appendChild(nbtn);p3.appendChild(nb);
+ });
+ if(!results.length){toast('先貼班表');return;}
+ var writeBtn=document.createElement('button');writeBtn.className='primary';writeBtn.textContent='一鍵寫入試算表（'+results.map(function(r){return r.v.n+'館';}).join('、')+'）';writeBtn.style.cssText='width:100%;font-size:16px;letter-spacing:.15em;padding:14px;margin-bottom:16px';
+ writeBtn.onclick=function(){writeSchedule(results,writeBtn);};
+ p2.insertBefore(writeBtn,p2.firstChild);
+ document.getElementById('dlAll').onclick=function(){results.forEach(function(r,i){setTimeout(function(){
+  var blob=new Blob([r.v.n+'館\n'+r.ns.join('\n')],{type:'text/plain;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.v.n+r.v.name+'-班表.txt';a.click();
+ },i*400);});};
+ showPage(2);toast('轉換完成');
+};
+</script><script>
+(function(){
+var ed=document.getElementById('venueEditor');
+function renderEditor(){
+ ed.innerHTML='<b>編輯館別</b>';
+ VENUES.forEach(function(v,i){
+  var row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin:8px 0';
+  row.innerHTML='<span style="align-self:center">'+v.n+'館</span>';
+  var inp=document.createElement('input');inp.value=v.name;inp.style.cssText='flex:1;background:#0d0d0c;color:#ece7db;border:1px solid #2a261e;padding:8px';
+  inp.onchange=function(){v.name=inp.value.trim()||v.name;localStorage.setItem('scheduleVenues',JSON.stringify(VENUES));toast('已改名，重新整理生效');};
+  var del=document.createElement('button');del.textContent='刪除';
+  del.onclick=function(){if(!confirm('刪除 '+v.n+'館 '+v.name+'？'))return;VENUES.splice(i,1);localStorage.setItem('scheduleVenues',JSON.stringify(VENUES));location.reload();};
+  row.appendChild(inp);row.appendChild(del);ed.appendChild(row);
+ });
+ var add=document.createElement('button');add.className='primary';add.textContent='新增館別';
+ add.onclick=function(){var n=Math.max.apply(null,VENUES.map(function(v){return v.n;}))+1;VENUES.push({n:n,name:'新館'});localStorage.setItem('scheduleVenues',JSON.stringify(VENUES));location.reload();};
+ ed.appendChild(add);
+}
+document.getElementById('editVenues').onclick=function(){ed.style.display=ed.style.display=='none'?'block':'none';renderEditor();};
+})();
+</script><script>
+(function(){
+var all={};try{all=JSON.parse(localStorage.getItem('customRulesByVenue')||'{}');}catch(e){}
+var p4=document.getElementById('page4');
+p4.innerHTML='<p style="color:#9a958a">每館分開，一行一個要刪除的字詞，改完自動存，下次轉換生效。</p>';
+VENUES.forEach(function(v){
+ var box=document.createElement('div');box.className='box';box.innerHTML='<b>'+v.n+'館 '+v.name+' 刪除規則</b>';
+ var ta=document.createElement('textarea');ta.value=all[v.n]||'';ta.placeholder='一行一個，例如：\n公告文字\n不要的標籤';
+ ta.oninput=function(){all[v.n]=ta.value;localStorage.setItem('customRulesByVenue',JSON.stringify(all));};
+ box.appendChild(ta);p4.appendChild(box);
+});
+})();
+</script><script>
+document.getElementById('clearAllInputs').onclick=function(){
+ if(!confirm('清空全部館原始班表？'))return;
+ VENUES.forEach(function(v){document.getElementById('in'+v.n).value='';});
+ localStorage.removeItem('scheduleThreePageInputs');toast('已清空');
+};
+</script>
+<div id="gate" style="display:none;position:fixed;inset:0;background:#070706;z-index:99;align-items:center;justify-content:center;padding:20px;box-sizing:border-box">
+ <div style="width:100%;max-width:340px;border:1px solid rgba(201,162,39,.5);background:#111009;padding:28px 22px;text-align:center;border-radius:6px">
+  <div style="font-family:'Noto Serif TC',serif;color:#e8cf9a;font-size:22px;letter-spacing:.3em">班表轉換</div>
+  <div style="color:#8a744a;font-size:10px;letter-spacing:.5em;margin:6px 0 22px">SCHEDULE</div>
+  <input id="gatePw" type="password" placeholder="輸入密碼" style="width:100%;box-sizing:border-box;padding:13px;background:#0a0a09;color:#ece7db;border:1px solid rgba(201,162,39,.45);border-radius:999px;text-align:center;font-size:16px;outline:none">
+  <div style="color:#8a744a;font-size:12px;letter-spacing:.15em;margin-top:12px">提示：3個A開頭</div>
+  <button id="gateBtn" class="primary" style="width:100%;margin-top:14px;padding:13px;font-size:16px;letter-spacing:.25em">進入</button>
+  <div style="color:#8a744a;font-size:11px;letter-spacing:.2em;margin-top:18px">SIN製作</div>
+ </div>
+</div>
+<script>
+function showGate(){document.getElementById('gate').style.display='flex';setTimeout(function(){document.getElementById('gatePw').focus();},100);}
+function hideGate(){document.getElementById('gate').style.display='none';}
+document.getElementById('gateBtn').onclick=function(){
+ var pw=document.getElementById('gatePw').value.trim();
+ if(!pw){alert('先輸入密碼');return;}
+ localStorage.setItem('banbiaoKey',pw);hideGate();
+};
+document.getElementById('gatePw').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('gateBtn').click();});
+if(!localStorage.getItem('banbiaoKey'))showGate();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script></body></html>
