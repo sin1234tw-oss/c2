@@ -158,7 +158,7 @@ out.push(line);
 });
 text = out.join("\n");
 
-try{var ns=[]; var addName=function(n){n=(n||"").trim(); if(!/^\d{2}$/.test(n))n=n.replace(/(?:\d{3}[./]\d{2}(?:[./][A-Za-z])?|\d{2,})$/,""); if(n&&!ns.includes(n))ns.push(n);}; var EN="[A-Za-z][A-Za-z'’.-]{1,19}(?: [A-Z][A-Za-z'’.-]{1,19})?"; var nameRe=new RegExp("(?:\\(新人\\))?\\s*(?:【\\d+】|[（(]\\d{2}[）)])\\s*("+EN+"|[^\\s（(<]{1,12})|【([^】]{1,20})】|^\\s*("+EN+")\\s+(?=\\d{2}單|\\d{3}[./]\\d{2}[./][A-Ka-k])","gm"); text.replace(nameRe,function(_,a,b,c){addName(a||b||c||"");}); var el=document.getElementById("namesOnly"); if(el)el.value=ns.join("\n"); var nc=document.getElementById("nameCount"); if(nc)nc.textContent="共 "+ns.length+" 個";}catch(e){}
+try{var ns=[]; var addName=function(n){n=(n||"").trim(); if(/^\d+館$/.test(n))return; if(!/^\d{2}$/.test(n))n=n.replace(/(?:\d{3}[./]\d{2}(?:[./]?[A-Za-z])?|(?:\d+[./])+\d*|\d{2,})$/,""); if(n&&!/^\d+館$/.test(n)&&!ns.includes(n))ns.push(n);}; var EN="[A-Za-z][A-Za-z'’.-]{1,19}(?: [A-Z][A-Za-z'’.-]{1,19})?"; var nameRe=new RegExp("(?:\\(新人\\))?\\s*(?:【\\d+】|[（(]\\d{2}[）)])\\s*("+EN+"|[^\\s（(<]{1,12})|【([^】]{1,20})】|^\\s*("+EN+")\\s+(?=\\d{2}單|\\d{3}[./]\\d{2}[./][A-Ka-k])","gm"); text.replace(nameRe,function(_,a,b,c){addName(a||b||c||"");}); var el=document.getElementById("namesOnly"); if(el)el.value=ns.join("\n"); var nc=document.getElementById("nameCount"); if(nc)nc.textContent="共 "+ns.length+" 個";}catch(e){}
 return { text: text, removed: removed, numbers: numbers, others: others, notices: notices};
 }
 
@@ -177,11 +177,11 @@ VENUES.forEach(function(v){
  box.innerHTML='<b>'+v.n+'館 '+v.name+'</b>';
  var ta=document.createElement('textarea');ta.id='in'+v.n;ta.placeholder='貼 '+v.n+'館 '+v.name+' 原始班表';ta.value=saved[v.n]||'';
  ta.oninput=function(){saved[v.n]=ta.value;localStorage.setItem('scheduleThreePageInputs',JSON.stringify(saved));};
- box.appendChild(ta);document.getElementById('page1').appendChild(box);
+ box.appendChild(ta);var cbtn=document.createElement('button');cbtn.className='primary';cbtn.textContent='複製 '+v.n+'館原始班表';cbtn.style.marginTop='6px';(function(t,n){cbtn.onclick=function(){navigator.clipboard.writeText(t.value);toast(n+'館原始班表已複製');};})(ta,v.n);box.appendChild(cbtn);var vbtn=document.createElement('button');vbtn.className='primary';vbtn.textContent='獨立轉換 '+v.n+'館';vbtn.style.cssText='margin-top:6px;margin-left:8px';(function(n){vbtn.onclick=function(){convertOnly=n;document.getElementById('convertAll').click();};})(v.n);box.appendChild(vbtn);document.getElementById('page1').appendChild(box);
 });
 function namesOf(text){var ns=[],EN="[A-Za-z][A-Za-z'’.-]{1,19}(?: [A-Z][A-Za-z'’.-]{1,19})?";
  var re=new RegExp("(?:\\(新人\\))?\\s*(?:【\\d+】|[（(]\\d{2}[）)])\\s*("+EN+"|[^\\s（(<]{1,12})|【([^】]{1,20})】|^\\s*("+EN+")\\s+(?=\\d{2}單|\\d{3}[./]\\d{2}[./][A-Ka-k])","gm");
- text.replace(re,function(_,a,b,c){var n=(a||b||c||'').trim();if(!/^\d{2}$/.test(n))n=n.replace(/(?:\d{3}[./]\d{2}(?:[./][A-Za-z])?|\d{2,})$/,'');if(n&&!ns.includes(n))ns.push(n);});return ns;}
+ text.replace(re,function(_,a,b,c){var n=(a||b||c||'').trim();if(/^\d+館$/.test(n))return;if(!/^\d{2}$/.test(n))n=n.replace(/(?:\d{3}[./]\d{2}(?:[./]?[A-Za-z])?|(?:\d+[./])+\d*|\d{2,})$/,'');if(n&&!/^\d+館$/.test(n)&&!ns.includes(n))ns.push(n);});return ns;}
 var SCHEDULE_API_URL="https://script.google.com/macros/s/AKfycbwZnOKEyIUMAyGua8AsaaEif8e69yoGjY3yF5tEWlIkzhEW7uDcNpCIB-U_O3reqQIZ/exec";
 function writeSchedule(list,btn){
  if(!SCHEDULE_API_URL){alert('還沒填寫入網址，先不要按');return;}
@@ -200,11 +200,13 @@ function writeSchedule(list,btn){
   alert('寫入失敗，網路或網址有問題，再試一次');
  });
 }
+var convertOnly=null;
 document.getElementById('convertAll').onclick=function(){
  var p2=document.getElementById('page2'),p3=document.getElementById('page3');p2.innerHTML='';
  p3.innerHTML='<button class="primary" id="dlAll" style="width:100%;margin-bottom:12px">一鍵下載全部館班表.txt</button>';
  var results=[];
  VENUES.forEach(function(v){
+  if(convertOnly&&v.n!==convertOnly)return;
   var raw=document.getElementById('in'+v.n).value.trim();if(!raw)return;
   currentVenue=v.n;var out=convert(raw).text;var ns=namesOf(out);results.push({v:v,ns:ns,text:out});
   var box=document.createElement('div');box.className='box';box.innerHTML='<b>'+v.n+'館 '+v.name+'</b>';
@@ -215,7 +217,7 @@ document.getElementById('convertAll').onclick=function(){
   wbtn.onclick=function(){writeSchedule([{v:v,text:out}],wbtn);};
   box.appendChild(ta);box.appendChild(btn);box.appendChild(wbtn);p2.appendChild(box);
   var nb=document.createElement('div');nb.className='box';nb.innerHTML='<b>'+v.n+'館 '+v.name+'（'+ns.length+'人）</b>';
-  var nta=document.createElement('textarea');nta.value=v.n+'館\n'+ns.join('\n');nta.readOnly=true;nb.appendChild(nta);var nbtn=document.createElement('button');nbtn.className='primary';nbtn.textContent='複製 '+v.n+'館名字';nbtn.onclick=function(){navigator.clipboard.writeText(nta.value);toast(v.n+'館名字已複製');};nb.appendChild(nbtn);p3.appendChild(nb);
+  var nta=document.createElement('textarea');nta.value=v.n+'館\n'+ns.join('\n');nta.readOnly=true;nb.appendChild(nta);var nbtn=document.createElement('button');nbtn.className='primary';nbtn.textContent='複製 '+v.n+'館名字';var chk=document.createElement('span');chk.textContent=' 共'+ns.length+'人';chk.style.cssText='font-size:12px;color:#c9a86a;margin-left:8px';nbtn.onclick=function(){navigator.clipboard.writeText(nta.value);toast(v.n+'館名字已複製');};nb.appendChild(nbtn);nb.appendChild(chk);var nl=document.createElement('div');nl.textContent=ns.join('、');nl.style.cssText='font-size:12px;color:#d8c9a3;margin-top:6px;line-height:1.7;word-break:break-all';nb.appendChild(nl);p3.appendChild(nb);
  });
  if(!results.length){toast('先貼班表');return;}
  var writeBtn=document.createElement('button');writeBtn.className='primary';writeBtn.textContent='一鍵寫入試算表（'+results.map(function(r){return r.v.n+'館';}).join('、')+'）';writeBtn.style.cssText='width:100%;font-size:16px;letter-spacing:.15em;padding:14px;margin-bottom:16px';
@@ -225,7 +227,7 @@ document.getElementById('convertAll').onclick=function(){
   var blob=new Blob([r.v.n+'館\n'+r.ns.join('\n')],{type:'text/plain;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.v.n+r.v.name+'-班表.txt';a.click();
  },i*400);});};
- showPage(2);toast('轉換完成');
+ convertOnly=null;showPage(2);toast('轉換完成');
 };
 </script><script>
 (function(){
@@ -282,7 +284,13 @@ function hideGate(){document.getElementById('gate').style.display='none';}
 document.getElementById('gateBtn').onclick=function(){
  var pw=document.getElementById('gatePw').value.trim();
  if(!pw){alert('先輸入密碼');return;}
- localStorage.setItem('banbiaoKey',pw);hideGate();
+ var btn=document.getElementById('gateBtn');btn.disabled=true;btn.textContent='核對中…';
+ fetch(SCHEDULE_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:pw,venues:[]})})
+ .then(function(r){return r.text();}).then(function(msg){
+  btn.disabled=false;btn.textContent='進入';
+  if(msg.indexOf('密碼')>-1){alert('密碼不對');return;}
+  localStorage.setItem('banbiaoKey',pw);hideGate();
+ }).catch(function(){btn.disabled=false;btn.textContent='進入';alert('核對失敗，網路有問題，再試一次');});
 };
 document.getElementById('gatePw').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('gateBtn').click();});
 if(!localStorage.getItem('banbiaoKey'))showGate();
