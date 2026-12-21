@@ -113,6 +113,7 @@ text = text.split("\n").map(function(line){
   return line;
 }).join("\n");
 text = text.replace(/人到在約/g, "人到再約");
+text = text.replace(/([\u4e00-\u9fff])(\d)/g, function(m,a,b){return "年月日".indexOf(a)>-1?m:a+" "+b;});
 text = text.replace(/(🈵️?){2,}/g, "🈵").replace(/(🈲️?){3,}/g, "🈲");
 text = text.split("\n").filter(function(line){
   return !/^━+$/.test(line.trim()) &&
