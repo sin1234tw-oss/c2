@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>班表轉換</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111111"><link rel="icon" href="icon-192.png"><style>body{margin:0;background:radial-gradient(ellipse at top,#1a1710,#070706 60%);color:#ece7db;font-family:"PingFang TC","Heiti TC","Microsoft JhengHei",sans-serif}
 .wrap{max-width:900px;margin:auto;padding:22px 16px 40px}
 h1{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;color:#e8cf9a;letter-spacing:.3em;font-size:26px;text-align:center;margin:8px 0 4px;font-weight:700}
@@ -12,7 +12,20 @@ button.active,button.primary{background:linear-gradient(160deg,#e8cf9a,#b8934f);
 textarea{width:100%;box-sizing:border-box;min-height:130px;margin:10px 0;background:#0a0a09;color:#ece7db;border:1px solid #2a261e;padding:10px;font-family:"Noto Sans TC",sans-serif;line-height:1.6;border-radius:4px}
 textarea:focus{outline:none;border-color:rgba(201,162,39,.6)}
 #convertAll{width:100%;font-size:17px;letter-spacing:.2em;padding:14px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1710;border:1px solid rgba(201,162,39,.5);color:#e8cf9a;padding:10px 20px;display:none;border-radius:999px;letter-spacing:.1em}</style></head><body><div class="wrap"><h1>班表整理工具</h1>
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1710;border:1px solid rgba(201,162,39,.5);color:#e8cf9a;padding:10px 20px;display:none;border-radius:999px;letter-spacing:.1em}
+/* 自動適配各手機螢幕＋防點輸入放大 */
+html{font-size:clamp(13px,3.9vw,16px);-webkit-text-size-adjust:100%}
+body{max-width:100vw;overflow-x:hidden}
+img,video{max-width:100%}
+textarea,select{font-size:16px!important}
+#popMask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99999;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#popBox{width:100%;max-width:340px;background:linear-gradient(165deg,#1c1913,#100e0a);border:1px solid #4a3f28;border-radius:14px;padding:18px 16px;text-align:center;box-sizing:border-box;font-family:"PingFang TC","Microsoft JhengHei",sans-serif}
+#popTitle{color:#e9d8a6;letter-spacing:2px;font-size:14px;margin-bottom:12px}
+#popInput{width:100%;font-size:18px;text-align:center;padding:12px;background:#0c0b09;border:1px solid #4a3f28;color:#f3eee3;border-radius:9px;box-sizing:border-box}
+#popBtns{display:flex;gap:8px;margin-top:14px}
+#popBtns button{flex:1;margin:0;padding:11px;font-size:15px;border:none;border-radius:999px;background:linear-gradient(100deg,#9a7b3f,#e9d8a6 45%,#c9a45c 70%,#8a6d35);color:#1c1505;font-weight:700;letter-spacing:2px;width:auto}
+#popCancel{background:transparent!important;color:#d8c08a!important;border:1px solid #4a3f28!important}
+</style></head><body><div class="wrap"><h1>班表整理工具</h1>
 <div class="tabs"><button data-p="1" class="active">1 貼原始班表</button><button data-p="2">2 各館班表</button><button data-p="3">3 名字清單</button><button data-p="4">4 刪除規則</button></div>
 <div style="margin-bottom:10px"><button id="editVenues">編輯館別</button></div><div id="venueEditor" style="display:none" class="box"></div><div id="page1"></div><button id="clearAllInputs" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><button id="convertAll" class="primary">一鍵轉換全部</button>
 <div id="page2" style="display:none"></div><div id="page3" style="display:none"></div><div id="page4" style="display:none"></div>
@@ -296,4 +309,41 @@ document.getElementById('gateBtn').onclick=function(){
 document.getElementById('gatePw').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('gateBtn').click();});
 if(!localStorage.getItem('banbiaoKey'))showGate();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
-</script></body></html>
+</script>
+<div id="popMask"><div id="popBox"><div id="popTitle">輸入</div><input id="popInput"><div id="popBtns"><button id="popCancel" type="button">取消</button><button id="popOk" type="button">確定</button></div></div></div>
+<script>
+(function(){
+ if(window.__popDone)return;window.__popDone=1;
+ var cur=null,mask=document.getElementById('popMask'),inp=document.getElementById('popInput'),ttl=document.getElementById('popTitle');
+ function openPop(el){
+   cur=el;
+   ttl.textContent=el.placeholder||el.getAttribute('aria-label')||'輸入';
+   inp.value=el.value||'';
+   inp.type=(el.type==='password')?'password':'text';
+   inp.inputMode=el.inputMode||((el.type==='number'||el.type==='tel')?'decimal':'text');
+   mask.style.display='flex';
+   setTimeout(function(){inp.focus();try{inp.select()}catch(e){}},60);
+ }
+ function closePop(){mask.style.display='none';cur=null}
+ document.getElementById('popOk').onclick=function(){
+   if(cur){cur.value=inp.value;
+     cur.dispatchEvent(new Event('input',{bubbles:true}));
+     cur.dispatchEvent(new Event('change',{bubbles:true}));
+     cur.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+   }
+   closePop();
+ };
+ document.getElementById('popCancel').onclick=closePop;
+ mask.onclick=function(e){if(e.target===mask)closePop()};
+ inp.onkeydown=function(e){if(e.key==='Enter')document.getElementById('popOk').click()};
+ document.addEventListener('click',function(e){
+   var el=e.target;
+   if(!el||el.tagName!=='INPUT')return;
+   if(el.id==='popInput')return;
+   if(['checkbox','radio','file','date','time','hidden','range','color','submit','button'].indexOf(el.type)>-1)return;
+   if(el.dataset&&el.dataset.nopop)return;
+   e.preventDefault();el.blur();openPop(el);
+ },true);
+})();
+</script>
+</body></html>
