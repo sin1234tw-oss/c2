@@ -384,6 +384,47 @@ writeAll.style.cssText='width:100%;font-size:16px;letter-spacing:.15em;padding:1
 writeAll.onclick=function(){var list=[];VENUES.forEach(function(v){var text=document.getElementById('wk'+v.n).value.trim();if(text)list.push({v:v,text:text});});
  if(!list.length){toast('先貼本週報班');return;}writeSchedule(list,writeAll,'weekly');};
 p5.appendChild(writeAll);
+/* 簡化版面：框框收起來，只秀狀態＋一鍵寫入 */
+var status=document.createElement('div');status.className='box';status.style.cssText='line-height:1.9;font-size:14px';
+var writeTop=document.createElement('button');writeTop.className='primary';writeTop.textContent='一鍵寫入本週報班 A5';writeTop.style.cssText='width:100%;font-size:16px;letter-spacing:.15em;padding:14px;margin-bottom:8px';
+writeTop.onclick=function(){writeAll.onclick();};
+dropBtn.parentNode.insertBefore(status,dropBtn.nextSibling);
+dropBtn.parentNode.insertBefore(writeTop,status.nextSibling);
+var det=document.createElement('details');det.innerHTML='<summary style="padding:10px 4px;color:#d8c9a3;cursor:pointer">展開各館框框檢查／手動貼</summary>';
+p5.appendChild(det);
+VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);if(el&&el.parentNode)det.appendChild(el.parentNode);});
+det.appendChild(clearBottom);det.appendChild(writeAll);
+function refreshStatus(){var rows=[];VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);var txt=el?el.value.trim():'';var c=txt?txt.split(/\n+/).filter(function(s){return s.trim();}).length:0;rows.push(v.n+'館 '+v.name+'：'+(c?('<b style="color:#e6c65c">'+c+' 人</b>'):'<span style="color:#8a7f63">還沒丟</span>'));});status.innerHTML=rows.join('<br>');}
+refreshStatus();
+VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);if(el)el.addEventListener('input',refreshStatus);});
+var _origLoad=loadWeeklyFiles;loadWeeklyFiles=function(files){_origLoad(files);setTimeout(refreshStatus,600);};
+var _origClear=clearWeekly;clearWeekly=function(){_origClear();refreshStatus();};clearTop.onclick=clearWeekly;clearBottom.onclick=clearWeekly;
+/* 一大格：丟 zip 或 txt 進來，按寫入 */
+dropBtn.textContent='把文字包丟進這一格（zip 或 txt 都可以）';
+dropBtn.style.cssText='width:100%;min-height:150px;font-size:18px;letter-spacing:.1em;padding:20px;margin-bottom:8px;border:2px dashed rgba(230,198,92,.6);border-radius:12px';
+fileIn.accept='.zip,.txt,text/plain,application/zip';
+function fillVenue(name,txt){var m=String(name).split('/').pop().match(/^([1-8])\s*館/);if(!m)return false;var el=document.getElementById('wk'+m[1]);if(!el)return false;el.value=txt.trim();savedW[m[1]]=el.value;return true;}
+async function unzipTexts(file){var buf=new Uint8Array(await file.arrayBuffer());var dv=new DataView(buf.buffer);var eocd=-1;
+ for(var i=buf.length-22;i>=0;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+ if(eocd<0)throw new Error('not zip');
+ var count=dv.getUint16(eocd+10,true),off=dv.getUint32(eocd+16,true),out=[];
+ for(var k=0;k<count;k++){var method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true),nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true),lho=dv.getUint32(off+42,true);
+  var name=new TextDecoder().decode(buf.slice(off+46,off+46+nlen));
+  var lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true),start=lho+30+lnlen+lelen;
+  var data=buf.slice(start,start+csize),txt='';
+  if(/\.txt$/i.test(name)){if(method===0){txt=new TextDecoder().decode(data);}
+   else if(method===8){var ds=new DecompressionStream('deflate-raw');var ab=await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();txt=new TextDecoder().decode(ab);}
+   if(txt)out.push({name:name,txt:txt});}
+  off+=46+nlen+elen+clen;}
+ return out;}
+async function loadBig(files){var done=0,bad=[];
+ for(var i=0;i<files.length;i++){var f=files[i];
+  try{if(/\.zip$/i.test(f.name)){var items=await unzipTexts(f);items.forEach(function(it){if(fillVenue(it.name,it.txt))done++;else bad.push(it.name);});}
+   else if(fillVenue(f.name,await f.text()))done++;else bad.push(f.name);}
+  catch(e){bad.push(f.name);}}
+ saveW();refreshStatus();toast(done?('已填入 '+done+' 館，按一鍵寫入'):'看不懂這個檔，丟文字包 zip 或 N館 txt');}
+fileIn.onchange=function(){loadBig(fileIn.files);fileIn.value='';};
+p5.ondrop=function(e){e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)loadBig(e.dataTransfer.files);};
 })();
 </script>
 </body></html>
