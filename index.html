@@ -357,6 +357,17 @@ note.innerHTML='<b>本週報班（寫入試算表 A5）</b><div style="font-size
 p5.appendChild(note);
 function clearWeekly(){if(!confirm('清空全部館本週報班輸入？'))return;savedW={};saveW();VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);if(el)el.value='';});toast('已清空');}
 var clearTop=document.createElement('button');clearTop.textContent='一鍵清空全部館';clearTop.style.cssText='width:100%;margin-bottom:8px';clearTop.onclick=clearWeekly;p5.appendChild(clearTop);
+var dropBtn=document.createElement('button');dropBtn.className='primary';dropBtn.textContent='丟文字檔（一次選全部館 txt）';dropBtn.style.cssText='width:100%;font-size:16px;letter-spacing:.1em;padding:14px;margin-bottom:8px';
+var fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='.txt,text/plain';fileIn.multiple=true;fileIn.style.display='none';
+dropBtn.onclick=function(){fileIn.click();};
+function loadWeeklyFiles(files){var done=[],bad=[],pending=files.length;if(!pending)return;
+ Array.prototype.forEach.call(files,function(f){var m=f.name.match(/^([1-8])\s*館/);if(!m){bad.push(f.name);if(--pending===0)finish();return;}
+  var n=m[1];f.text().then(function(txt){var el=document.getElementById('wk'+n);if(el){el.value=txt.trim();savedW[n]=el.value;done.push(n+'館');}else bad.push(f.name);if(--pending===0)finish();},function(){bad.push(f.name);if(--pending===0)finish();});});
+ function finish(){saveW();toast(done.length?('已填入 '+done.sort().join('、')+(bad.length?'；看不懂檔名：'+bad.join('、'):'')):('看不懂檔名：'+bad.join('、')));}}
+fileIn.onchange=function(){loadWeeklyFiles(fileIn.files);fileIn.value='';};
+p5.appendChild(dropBtn);p5.appendChild(fileIn);
+p5.addEventListener('dragover',function(e){e.preventDefault();});
+p5.addEventListener('drop',function(e){e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)loadWeeklyFiles(e.dataTransfer.files);});
 VENUES.forEach(function(v){
  var box=document.createElement('div');box.className='box';
  box.innerHTML='<b>'+v.n+'館 '+v.name+' 本週報班</b>';
