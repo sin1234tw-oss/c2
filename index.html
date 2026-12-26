@@ -26,9 +26,9 @@ textarea,select{font-size:16px!important}
 #popBtns button{flex:1;margin:0;padding:11px;font-size:15px;border:none;border-radius:999px;background:linear-gradient(100deg,#9a7b3f,#e9d8a6 45%,#c9a45c 70%,#8a6d35);color:#1c1505;font-weight:700;letter-spacing:2px;width:auto}
 #popCancel{background:transparent!important;color:#d8c08a!important;border:1px solid #4a3f28!important}
 </style></head><body><div class="wrap"><h1>班表整理工具</h1>
-<div class="tabs"><button data-p="1" class="active">1 貼原始班表</button><button data-p="2">2 各館班表</button><button data-p="3">3 名字清單</button><button data-p="4">4 刪除規則</button></div>
+<div class="tabs"><button data-p="1" class="active">1 貼原始班表</button><button data-p="2">2 各館班表</button><button data-p="3">3 名字清單</button><button data-p="4">4 刪除規則</button><button data-p="5">5 本週報班</button></div>
 <div style="margin-bottom:10px"><button id="editVenues">編輯館別</button></div><div id="venueEditor" style="display:none" class="box"></div><button id="clearAllInputsTop" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><div id="page1"></div><button id="clearAllInputs" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><button id="convertAll" class="primary">一鍵轉換全部</button>
-<div id="page2" style="display:none"></div><div id="page3" style="display:none"></div><div id="page4" style="display:none"></div>
+<div id="page2" style="display:none"></div><div id="page3" style="display:none"></div><div id="page4" style="display:none"></div><div id="page5" style="display:none"></div>
 </div><div class="toast" id="toast"></div>
 <script>
 var VENUES=[{n:1,name:"臺姬殿"},{n:2,name:"沐湯會"},{n:3,name:"愛寶"},{n:4,name:"建置中"},{n:5,name:"潘朵拉"},{n:6,name:"手中情"},{n:7,name:"伯爵"},{n:8,name:"大巨蛋"}];try{var _sv=JSON.parse(localStorage.getItem("scheduleVenues")||"null");if(_sv&&_sv.length)VENUES=_sv;}catch(e){}
@@ -183,7 +183,7 @@ function showPage(n){document.querySelectorAll('.tabs button').forEach(function(
 document.getElementById('page1').style.display=n==1?'block':'none';
 document.getElementById('convertAll').style.display=n==1?'block':'none';document.getElementById('clearAllInputs').style.display=n==1?'block':'none';document.getElementById('clearAllInputsTop').style.display=n==1?'block':'none';
 document.getElementById('page2').style.display=n==2?'block':'none';
-document.getElementById('page3').style.display=n==3?'block':'none';document.getElementById('page4').style.display=n==4?'block':'none';var ev=document.getElementById('editVenues');if(ev)ev.parentElement.style.display=n==1?'block':'none';window.scrollTo(0,0);}
+document.getElementById('page3').style.display=n==3?'block':'none';document.getElementById('page4').style.display=n==4?'block':'none';document.getElementById('page5').style.display=n==5?'block':'none';var ev=document.getElementById('editVenues');if(ev)ev.parentElement.style.display=n==1?'block':'none';window.scrollTo(0,0);}
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){showPage(b.dataset.p);};});
 var saved={};try{saved=JSON.parse(localStorage.getItem('scheduleThreePageInputs')||'{}');if(!Object.keys(saved).length){var old=JSON.parse(localStorage.getItem('scheduleVenueTabs')||'{}');saved=old.inputs||{};}}catch(e){}
 VENUES.forEach(function(v){
@@ -197,12 +197,12 @@ function namesOf(text){var ns=[],EN="[A-Za-z][A-Za-z'’.-]{1,19}(?: [A-Z][A-Za-
  var re=new RegExp("(?:\\(新人\\))?\\s*(?:【\\d+】|[（(]\\d{2}[）)])\\s*("+EN+"|[^\\s（(<]{1,12})|【([^】]{1,20})】|^\\s*("+EN+")\\s+(?=\\d{2}單|\\d{3}[./]\\d{2}[./][A-Ka-k])","gm");
  text.replace(re,function(_,a,b,c){var n=(a||b||c||'').trim();if(/^\d+館$/.test(n))return;if(!/^\d{2}$/.test(n))n=n.replace(/(?:\d{3}[./]\d{2}(?:[./]?[A-Za-z])?|(?:\d+[./])+\d*|\d{2,})$/,'');if(n&&!/^\d+館$/.test(n)&&!ns.includes(n))ns.push(n);});return ns;}
 var SCHEDULE_API_URL="https://script.google.com/macros/s/AKfycbwZnOKEyIUMAyGua8AsaaEif8e69yoGjY3yF5tEWlIkzhEW7uDcNpCIB-U_O3reqQIZ/exec";
-function writeSchedule(list,btn){
+function writeSchedule(list,btn,mode){
  if(!SCHEDULE_API_URL){alert('還沒填寫入網址，先不要按');return;}
  var names=list.map(function(r){return r.v.n+'館 '+r.v.name;}).join('\n');
- if(!confirm('這次寫入試算表：\n'+names+'\n\n沒寫的館不動。確定寫入？'))return;
+ if(!confirm((mode=='weekly'?'這次寫入本週報班 A5：\n':'這次寫入試算表：\n')+names+'\n\n沒寫的館不動。確定寫入？'))return;
  var oldText=btn.textContent;btn.disabled=true;btn.textContent='寫入中…';
- fetch(SCHEDULE_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:localStorage.getItem('banbiaoKey')||'',venues:list.map(function(r){return {n:r.v.n,text:r.text};})})})
+ fetch(SCHEDULE_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:localStorage.getItem('banbiaoKey')||'',mode:mode||'',venues:list.map(function(r){return {n:r.v.n,text:r.text};})})})
  .then(function(res){return res.text();})
  .then(function(msg){
   btn.disabled=false;btn.textContent=oldText;
@@ -344,6 +344,35 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
    if(el.dataset&&el.dataset.nopop)return;
    e.preventDefault();el.blur();openPop(el);
  },true);
+})();
+</script>
+
+<script>
+(function(){
+var p5=document.getElementById('page5');
+var savedW={};try{savedW=JSON.parse(localStorage.getItem('weeklyInputs')||'{}');}catch(e){}
+function saveW(){localStorage.setItem('weeklyInputs',JSON.stringify(savedW));}
+var note=document.createElement('div');note.className='box';
+note.innerHTML='<b>本週報班（寫入試算表 A5）</b><div style="font-size:12px;color:#d8c9a3;margin-top:6px;line-height:1.7">一行一人，例：斑比 時段12-17 一 二12-17 六<br>休檔：阿花 休檔　人到再約：小玲 人到再約 二 六<br>沒貼的館不寫、不動舊的。週日24點 A5 自動清空，之後再貼新的寫入。</div>';
+p5.appendChild(note);
+function clearWeekly(){if(!confirm('清空全部館本週報班輸入？'))return;savedW={};saveW();VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);if(el)el.value='';});toast('已清空');}
+var clearTop=document.createElement('button');clearTop.textContent='一鍵清空全部館';clearTop.style.cssText='width:100%;margin-bottom:8px';clearTop.onclick=clearWeekly;p5.appendChild(clearTop);
+VENUES.forEach(function(v){
+ var box=document.createElement('div');box.className='box';
+ box.innerHTML='<b>'+v.n+'館 '+v.name+' 本週報班</b>';
+ var ta=document.createElement('textarea');ta.id='wk'+v.n;ta.placeholder='貼 '+v.n+'館 本週報班（一行一人）';ta.value=savedW[v.n]||'';
+ ta.oninput=function(){savedW[v.n]=ta.value;saveW();};
+ box.appendChild(ta);
+ var wbtn=document.createElement('button');wbtn.className='primary';wbtn.textContent='單獨寫入 '+v.n+'館 A5';wbtn.style.marginTop='6px';
+ wbtn.onclick=function(){var text=ta.value.trim();if(!text){toast('先貼本週報班');return;}writeSchedule([{v:v,text:text}],wbtn,'weekly');};
+ box.appendChild(wbtn);p5.appendChild(box);
+});
+var clearBottom=document.createElement('button');clearBottom.textContent='一鍵清空全部館';clearBottom.style.cssText='width:100%;margin-bottom:8px';clearBottom.onclick=clearWeekly;p5.appendChild(clearBottom);
+var writeAll=document.createElement('button');writeAll.className='primary';writeAll.textContent='一鍵寫入本週報班 A5（有貼的館）';
+writeAll.style.cssText='width:100%;font-size:16px;letter-spacing:.15em;padding:14px';
+writeAll.onclick=function(){var list=[];VENUES.forEach(function(v){var text=document.getElementById('wk'+v.n).value.trim();if(text)list.push({v:v,text:text});});
+ if(!list.length){toast('先貼本週報班');return;}writeSchedule(list,writeAll,'weekly');};
+p5.appendChild(writeAll);
 })();
 </script>
 </body></html>
