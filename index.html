@@ -27,7 +27,7 @@ textarea,select{font-size:16px!important}
 #popCancel{background:transparent!important;color:#d8c08a!important;border:1px solid #4a3f28!important}
 </style></head><body><div class="wrap"><h1>班表整理工具</h1>
 <div class="tabs"><button data-p="1" class="active">1 貼原始班表</button><button data-p="2">2 各館班表</button><button data-p="3">3 名字清單</button><button data-p="4">4 刪除規則</button></div>
-<div style="margin-bottom:10px"><button id="editVenues">編輯館別</button></div><div id="venueEditor" style="display:none" class="box"></div><div id="page1"></div><button id="clearAllInputs" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><button id="convertAll" class="primary">一鍵轉換全部</button>
+<div style="margin-bottom:10px"><button id="editVenues">編輯館別</button></div><div id="venueEditor" style="display:none" class="box"></div><button id="clearAllInputsTop" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><div id="page1"></div><button id="clearAllInputs" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><button id="convertAll" class="primary">一鍵轉換全部</button>
 <div id="page2" style="display:none"></div><div id="page3" style="display:none"></div><div id="page4" style="display:none"></div>
 </div><div class="toast" id="toast"></div>
 <script>
@@ -181,7 +181,7 @@ return { text: text, removed: removed, numbers: numbers, others: others, notices
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none';},2000);}
 function showPage(n){document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.p==n);});
 document.getElementById('page1').style.display=n==1?'block':'none';
-document.getElementById('convertAll').style.display=n==1?'block':'none';document.getElementById('clearAllInputs').style.display=n==1?'block':'none';
+document.getElementById('convertAll').style.display=n==1?'block':'none';document.getElementById('clearAllInputs').style.display=n==1?'block':'none';document.getElementById('clearAllInputsTop').style.display=n==1?'block':'none';
 document.getElementById('page2').style.display=n==2?'block':'none';
 document.getElementById('page3').style.display=n==3?'block':'none';document.getElementById('page4').style.display=n==4?'block':'none';var ev=document.getElementById('editVenues');if(ev)ev.parentElement.style.display=n==1?'block':'none';window.scrollTo(0,0);}
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){showPage(b.dataset.p);};});
@@ -276,7 +276,7 @@ VENUES.forEach(function(v){
 });
 })();
 </script><script>
-document.getElementById('clearAllInputs').onclick=function(){
+document.getElementById('clearAllInputs').onclick=document.getElementById('clearAllInputsTop').onclick=function(){
  if(!confirm('清空全部館原始班表？'))return;
  VENUES.forEach(function(v){document.getElementById('in'+v.n).value='';});
  localStorage.removeItem('scheduleThreePageInputs');toast('已清空');
