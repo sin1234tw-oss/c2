@@ -25,10 +25,28 @@ textarea,select{font-size:16px!important}
 #popBtns{display:flex;gap:8px;margin-top:14px}
 #popBtns button{flex:1;margin:0;padding:11px;font-size:15px;border:none;border-radius:999px;background:linear-gradient(100deg,#9a7b3f,#e9d8a6 45%,#c9a45c 70%,#8a6d35);color:#1c1505;font-weight:700;letter-spacing:2px;width:auto}
 #popCancel{background:transparent!important;color:#d8c08a!important;border:1px solid #4a3f28!important}
+
+/* 薪資單風格（sin04）＋ sin01 主選單字體 */
+body{background:radial-gradient(ellipse 90% 55% at 50% -5%,#241d10 0%,#0b0a08 55%,#060605 100%);background-attachment:fixed;font-family:"PingFang TC","Heiti TC","Microsoft JhengHei",sans-serif}
+.tabs{gap:4px;padding:4px;background:linear-gradient(180deg,#161410,#0d0c0a);border:1px solid #3a3122;border-radius:10px;box-shadow:inset 0 1px 0 rgba(233,216,166,.08)}
+.tabs button{padding:9px 1px;font-size:12.5px;font-weight:600;letter-spacing:0;color:#9a937f;background:transparent;border:1px solid transparent;border-radius:6px;min-height:40px;white-space:nowrap}
+.tabs button.active{color:#f0dfae;background:linear-gradient(180deg,#2a2417,#1a1710);border-color:#6b5836;box-shadow:inset 0 -2px 0 #d4af37,0 4px 14px rgba(0,0,0,.5)}
+button.primary{background:linear-gradient(100deg,#9a7b3f 0%,#e9d8a6 45%,#c9a45c 70%,#8a6d35 100%);color:#1c1505;border:none;font-weight:700;box-shadow:0 8px 22px rgba(212,175,55,.18),inset 0 1px 0 rgba(255,243,214,.65)}
+.box{background:linear-gradient(165deg,#171510 0%,#0e0d0b 60%);border:1px solid #3a3122;border-radius:12px;outline:none;box-shadow:0 18px 44px rgba(0,0,0,.65),inset 0 1px 0 rgba(233,216,166,.07)}
+textarea{background:#0c0b09;border:1px solid #33301f;border-radius:7px;font-family:"PingFang TC","Heiti TC","Microsoft JhengHei",sans-serif}
+textarea:focus{border-color:#8a7440;box-shadow:0 0 0 2px rgba(191,160,90,.12)}
+.phGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.phCard{background:linear-gradient(165deg,#171510,#0e0d0b 60%);border:1px solid #3a3122;border-radius:12px;padding:9px;box-shadow:inset 0 1px 0 rgba(233,216,166,.07)}
+.phCard img{width:100%;height:150px;object-fit:cover;border-radius:8px;display:block;background:#0c0b09}
+.phCard label{display:block;font-size:12px;letter-spacing:1px;color:#8d8674;margin:8px 0 4px}
+.phCard input,.phCard select{width:100%;box-sizing:border-box;background:#0c0b09;border:1px solid #33301f;color:#f3eee3;padding:10px;border-radius:7px;font-size:16px;font-family:inherit}
+.phCard input:focus,.phCard select:focus{border-color:#8a7440;outline:none;box-shadow:0 0 0 2px rgba(191,160,90,.12)}
+.phDel{width:100%;margin-top:8px;min-height:36px;color:#d8c08a;background:transparent;border:1px solid #4a3f28;border-radius:7px}
+.phEmpty{border:2px dashed rgba(230,198,92,.45);border-radius:12px;padding:26px 12px;text-align:center;color:#a79d86;line-height:1.9;margin:10px 0}
 </style></head><body><div class="wrap"><h1>班表整理工具</h1>
-<div class="tabs"><button data-p="1" class="active">1 貼原始班表</button><button data-p="2">2 各館班表</button><button data-p="3">3 名字清單</button><button data-p="4">4 刪除規則</button><button data-p="5">5 本週報班</button></div>
+<div class="tabs"><button data-p="1" class="active">1 貼原始</button><button data-p="2">2 各館班表</button><button data-p="3">3 名字清單</button><button data-p="5">4 本週報班</button><button data-p="6">5 改照片</button><button data-p="4">6 刪除規則</button></div>
 <div style="margin-bottom:10px"><button id="editVenues">編輯館別</button></div><div id="venueEditor" style="display:none" class="box"></div><button id="clearAllInputsTop" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><div id="page1"></div><button id="clearAllInputs" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><button id="convertAll" class="primary">一鍵轉換全部</button>
-<div id="page2" style="display:none"></div><div id="page3" style="display:none"></div><div id="page4" style="display:none"></div><div id="page5" style="display:none"></div>
+<div id="page2" style="display:none"></div><div id="page3" style="display:none"></div><div id="page5" style="display:none"></div><div id="page6" style="display:none"></div><div id="page4" style="display:none"></div>
 </div><div class="toast" id="toast"></div>
 <script>
 var VENUES=[{n:1,name:"臺姬殿"},{n:2,name:"沐湯會"},{n:3,name:"愛寶"},{n:4,name:"建置中"},{n:5,name:"潘朵拉"},{n:6,name:"手中情"},{n:7,name:"伯爵"},{n:8,name:"大巨蛋"}];try{var _sv=JSON.parse(localStorage.getItem("scheduleVenues")||"null");if(_sv&&_sv.length)VENUES=_sv;}catch(e){}
@@ -183,7 +201,7 @@ function showPage(n){document.querySelectorAll('.tabs button').forEach(function(
 document.getElementById('page1').style.display=n==1?'block':'none';
 document.getElementById('convertAll').style.display=n==1?'block':'none';document.getElementById('clearAllInputs').style.display=n==1?'block':'none';document.getElementById('clearAllInputsTop').style.display=n==1?'block':'none';
 document.getElementById('page2').style.display=n==2?'block':'none';
-document.getElementById('page3').style.display=n==3?'block':'none';document.getElementById('page4').style.display=n==4?'block':'none';document.getElementById('page5').style.display=n==5?'block':'none';var ev=document.getElementById('editVenues');if(ev)ev.parentElement.style.display=n==1?'block':'none';window.scrollTo(0,0);}
+document.getElementById('page3').style.display=n==3?'block':'none';document.getElementById('page4').style.display=n==4?'block':'none';document.getElementById('page5').style.display=n==5?'block':'none';document.getElementById('page6').style.display=n==6?'block':'none';var ev=document.getElementById('editVenues');if(ev)ev.parentElement.style.display=n==1?'block':'none';window.scrollTo(0,0);}
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){showPage(b.dataset.p);};});
 var saved={};try{saved=JSON.parse(localStorage.getItem('scheduleThreePageInputs')||'{}');if(!Object.keys(saved).length){var old=JSON.parse(localStorage.getItem('scheduleVenueTabs')||'{}');saved=old.inputs||{};}}catch(e){}
 VENUES.forEach(function(v){
@@ -353,7 +371,7 @@ var p5=document.getElementById('page5');
 var savedW={};try{savedW=JSON.parse(localStorage.getItem('weeklyInputs')||'{}');}catch(e){}
 function saveW(){localStorage.setItem('weeklyInputs',JSON.stringify(savedW));}
 var note=document.createElement('div');note.className='box';
-note.innerHTML='<b>本週報班（寫入試算表 A5）</b><div style="font-size:12px;color:#d8c9a3;margin-top:6px;line-height:1.7">一行一人，例：斑比 時段12-17 一 二12-17 六<br>休檔：阿花 休檔　人到再約：小玲 人到再約 二 六<br>沒貼的館不寫、不動舊的。週日24點 A5 自動清空，之後再貼新的寫入。</div>';
+note.innerHTML='<b>本週報班（寫入試算表 A5）</b><div style="font-size:12px;color:#d8c9a3;margin-top:6px;line-height:1.7">一行一人，例：斑比 時段12-17 一 二12-17 六<br>休檔：阿花 休檔　人到再約：小玲 人到再約 二 六<br>沒貼的館不寫、不動舊的。第一行日期例：日期12/28～1/3。週日可先寫下週，週一05:00只清舊週、下週不清除。</div>';
 p5.appendChild(note);
 function clearWeekly(){if(!confirm('清空全部館本週報班輸入？'))return;savedW={};saveW();VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);if(el)el.value='';});toast('已清空');}
 var clearTop=document.createElement('button');clearTop.textContent='一鍵清空全部館';clearTop.style.cssText='width:100%;margin-bottom:8px';clearTop.onclick=clearWeekly;p5.appendChild(clearTop);
@@ -394,7 +412,7 @@ var det=document.createElement('details');det.innerHTML='<summary style="padding
 p5.appendChild(det);
 VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);if(el&&el.parentNode)det.appendChild(el.parentNode);});
 det.appendChild(clearBottom);det.appendChild(writeAll);
-function refreshStatus(){var rows=[];VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);var txt=el?el.value.trim():'';var c=txt?txt.split(/\n+/).filter(function(s){return s.trim();}).length:0;rows.push(v.n+'館 '+v.name+'：'+(c?('<b style="color:#e6c65c">'+c+' 人</b>'):'<span style="color:#8a7f63">還沒丟</span>'));});status.innerHTML=rows.join('<br>');}
+function refreshStatus(){var rows=[];VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);var txt=el?el.value.trim():'';var c=txt?txt.split(/\n+/).filter(function(s){return s.trim()&&!/^日期/.test(s.trim());}).length:0;rows.push(v.n+'館 '+v.name+'：'+(c?('<b style="color:#e6c65c">'+c+' 人</b>'):'<span style="color:#8a7f63">還沒丟</span>'));});status.innerHTML=rows.join('<br>');}
 refreshStatus();
 VENUES.forEach(function(v){var el=document.getElementById('wk'+v.n);if(el)el.addEventListener('input',refreshStatus);});
 var _origLoad=loadWeeklyFiles;loadWeeklyFiles=function(files){_origLoad(files);setTimeout(refreshStatus,600);};
@@ -425,6 +443,169 @@ async function loadBig(files){var done=0,bad=[];
  saveW();refreshStatus();toast(done?('已填入 '+done+' 館，按一鍵寫入'):'看不懂這個檔，丟文字包 zip 或 N館 txt');}
 fileIn.onchange=function(){loadBig(fileIn.files);fileIn.value='';};
 p5.ondrop=function(e){e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)loadBig(e.dataTransfer.files);};
+})();
+</script>
+
+<script>
+(function(){
+var p6=document.getElementById('page6');
+var items=[]; /* {file,url,name,venue} */
+var lastVenue=1;
+try{lastVenue=parseInt(localStorage.getItem('photoLastVenue')||'1',10)||1;}catch(e){}
+
+var note=document.createElement('div');note.className='box';
+note.innerHTML='<b>改照片（晚上缺一兩張用）</b><div style="font-size:12.5px;color:#d8c9a3;margin-top:6px;line-height:1.8">選照片 → 每張打名字、選館別 → 打包下載 zip → 丟 sin05 上傳，自動解壓上線。<br>客評打法：名字-客評1。照片只在這支手機改名打包，不經過阿幹。</div>';
+p6.appendChild(note);
+
+var pick=document.createElement('button');pick.className='primary';pick.textContent='選照片（可一次選多張）';
+pick.style.cssText='width:100%;font-size:16px;letter-spacing:.12em;padding:14px;margin-bottom:8px';
+var fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='image/*';fileIn.multiple=true;fileIn.style.display='none';
+pick.onclick=function(){fileIn.click();};
+p6.appendChild(pick);p6.appendChild(fileIn);
+
+var empty=document.createElement('div');empty.className='phEmpty';
+empty.innerHTML='還沒選照片<br><span style="font-size:12px">選好之後，每張下面打名字、選館別</span>';
+p6.appendChild(empty);
+
+var grid=document.createElement('div');grid.className='phGrid';p6.appendChild(grid);
+
+var pack=document.createElement('button');pack.className='primary';pack.textContent='打包下載 zip';
+pack.style.cssText='width:100%;font-size:16px;letter-spacing:.15em;padding:14px;margin-bottom:8px;display:none';
+p6.appendChild(pack);
+
+var clear=document.createElement('button');clear.textContent='清空全部照片';
+clear.style.cssText='width:100%;margin-bottom:8px;display:none';
+p6.appendChild(clear);
+
+function refresh(){
+  empty.style.display=items.length?'none':'block';
+  pack.style.display=items.length?'block':'none';
+  clear.style.display=items.length?'block':'none';
+  pack.textContent='打包下載 zip（'+items.length+' 張）';
+}
+function venueOptions(sel){
+  return VENUES.map(function(v){return '<option value="'+v.n+'"'+(v.n===sel?' selected':'')+'>'+v.n+'館 '+v.name+'</option>';}).join('');
+}
+function addFiles(files){
+  var added=0;
+  Array.prototype.forEach.call(files,function(f){
+    if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name))return;
+    var it={file:f,url:URL.createObjectURL(f),name:'',venue:lastVenue};
+    items.push(it);added++;
+    var card=document.createElement('div');card.className='phCard';
+    card.innerHTML='<img alt=""><label>名字</label><input type="text" placeholder="例：心愛"><label>館別</label><select>'+venueOptions(it.venue)+'</select><button class="phDel" type="button">拿掉這張</button>';
+    card.querySelector('img').src=it.url;
+    var inp=card.querySelector('input'),sel=card.querySelector('select');
+    inp.oninput=function(){it.name=inp.value;};
+    inp.onchange=function(){it.name=inp.value;};
+    sel.onchange=function(){it.venue=parseInt(sel.value,10);lastVenue=it.venue;try{localStorage.setItem('photoLastVenue',String(lastVenue));}catch(e){}};
+    card.querySelector('.phDel').onclick=function(){
+      var i=items.indexOf(it);if(i>-1)items.splice(i,1);
+      URL.revokeObjectURL(it.url);card.remove();refresh();
+    };
+    grid.appendChild(card);
+  });
+  refresh();
+  if(added)toast('已選 '+added+' 張，打名字選館別');
+  else if(files.length)toast('這些不是照片，沒加進來');
+}
+fileIn.onchange=function(){addFiles(fileIn.files);fileIn.value='';};
+p6.addEventListener('dragover',function(e){e.preventDefault();});
+p6.addEventListener('drop',function(e){e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
+
+clear.onclick=function(){
+  if(!confirm('清空全部 '+items.length+' 張照片？'))return;
+  items.forEach(function(it){URL.revokeObjectURL(it.url);});
+  items=[];grid.innerHTML='';refresh();toast('已清空');
+};
+
+/* ZIP（不壓縮，照片本身已壓過）含 UTF-8 檔名標記 */
+var CRC_TABLE=null;
+function crc32(buf){
+  if(!CRC_TABLE){CRC_TABLE=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CRC_TABLE[n]=c>>>0;}}
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<buf.length;i++)crc=CRC_TABLE[(crc^buf[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function makeZip(entries){ /* [{name,data:Uint8Array}] */
+  var enc=new TextEncoder(),chunks=[],central=[],offset=0;
+  var now=new Date();
+  var dostime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((Math.floor(now.getSeconds()/2))&31);
+  var dosdate=(((now.getFullYear()-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  entries.forEach(function(e){
+    var nameBytes=enc.encode(e.name),crc=crc32(e.data),size=e.data.length;
+    var lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);
+    lh.setUint16(8,0,true);lh.setUint16(10,dostime,true);lh.setUint16(12,dosdate,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,size,true);lh.setUint32(22,size,true);
+    lh.setUint16(26,nameBytes.length,true);lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer),nameBytes,e.data);
+    var ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);
+    ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,dostime,true);ch.setUint16(14,dosdate,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,size,true);ch.setUint32(24,size,true);
+    ch.setUint16(28,nameBytes.length,true);ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer),nameBytes);
+    offset+=30+nameBytes.length+size;
+  });
+  var centralSize=central.reduce(function(a,c){return a+c.length;},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);
+  end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),{type:'application/zip'});
+}
+function cleanName(n){return String(n||'').replace(/\s+/g,'').replace(/[\/\\:*?"<>|]/g,'').trim();}
+function extOf(f){
+  var m=/\.(jpe?g|png|webp)$/i.exec(f.name||'');
+  if(m)return '.'+m[1].toLowerCase().replace('jpeg','jpg');
+  if(/png/i.test(f.type))return '.png';
+  if(/webp/i.test(f.type))return '.webp';
+  return '.jpg';
+}
+async function bytesOf(it){
+  var ext=extOf(it.file);
+  if(/\.(heic|heif)$/i.test(it.file.name||'')||/heic|heif/i.test(it.file.type||'')){
+    /* HEIC 轉 JPG，B 才看得到 */
+    var bmp=await createImageBitmap(it.file);
+    var cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;
+    cv.getContext('2d').drawImage(bmp,0,0);
+    var blob=await new Promise(function(r){cv.toBlob(r,'image/jpeg',0.92);});
+    if(!blob)throw new Error('heic');
+    return {ext:'.jpg',data:new Uint8Array(await blob.arrayBuffer())};
+  }
+  return {ext:ext,data:new Uint8Array(await it.file.arrayBuffer())};
+}
+pack.onclick=async function(){
+  /* 先把畫面上的名字抓回來（彈出輸入框寫回時保險） */
+  var cards=grid.querySelectorAll('.phCard');
+  items.forEach(function(it,i){var inp=cards[i]&&cards[i].querySelector('input');if(inp)it.name=inp.value;});
+  var bad=[],seen={},entries=[];
+  items.forEach(function(it,i){
+    var nm=cleanName(it.name);
+    if(!nm){bad.push('第 '+(i+1)+' 張還沒打名字');return;}
+    var key=it.venue+'/'+nm;
+    if(seen[key]){bad.push(it.venue+'館「'+nm+'」重複了');return;}
+    seen[key]=1;it._clean=nm;
+  });
+  if(bad.length){alert(bad.join('\n'));return;}
+  pack.disabled=true;var old=pack.textContent;pack.textContent='打包中…';
+  try{
+    for(var i=0;i<items.length;i++){
+      var b=await bytesOf(items[i]);
+      entries.push({name:items[i].venue+'/'+items[i]._clean+b.ext,data:b.data});
+    }
+    var now=new Date(),pad=function(x){return (x<10?'0':'')+x;};
+    var fname='改照片-'+pad(now.getMonth()+1)+pad(now.getDate())+'-'+pad(now.getHours())+pad(now.getMinutes())+'.zip';
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(makeZip(entries));a.download=fname;a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    toast('打包好了，丟 sin05 上傳就上線');
+  }catch(e){
+    alert('打包失敗，這張照片格式可能不支援，換 JPG 再試');
+  }
+  pack.disabled=false;pack.textContent=old;refresh();
+};
+refresh();
 })();
 </script>
 </body></html>
