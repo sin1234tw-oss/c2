@@ -46,6 +46,9 @@ textarea:focus{border-color:#8a7440;box-shadow:0 0 0 2px rgba(191,160,90,.12)}
 .phCard input:focus,.phCard select:focus{border-color:#8a7440;outline:none;box-shadow:0 0 0 2px rgba(191,160,90,.12)}
 .phDel{width:100%;margin-top:8px;min-height:36px;color:#d8c08a;background:transparent;border:1px solid #4a3f28;border-radius:7px}
 .phEmpty{border:2px dashed rgba(230,198,92,.45);border-radius:12px;padding:26px 12px;text-align:center;color:#a79d86;line-height:1.9;margin:10px 0}
+.phSlot{width:100%;height:150px;border:2px dashed rgba(230,198,92,.55);border-radius:8px;background:#0c0b09;color:#e9d8a6;font-size:15px;letter-spacing:2px;cursor:pointer;font-family:inherit}
+.phSlot small{display:block;font-size:12px;color:#a79d86;letter-spacing:1px;margin-top:6px}
+.phCard.waiting{border-color:rgba(230,198,92,.55)}
 </style></head><body><div class="wrap"><h1>班表整理工具</h1>
 <div class="tabs"><button data-p="1" class="active">1 貼原始班表</button><button data-p="2">2 各館班表</button><button data-p="3">3 名字清單</button><button data-p="5">4 本週報班</button><button data-p="6">5 改照片</button><button data-p="4">6 刪除規則</button></div>
 <div style="margin-bottom:10px"><button id="editVenues">編輯館別</button></div><div id="venueEditor" style="display:none" class="box"></div><button id="clearAllInputsTop" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><div id="page1"></div><button id="clearAllInputs" style="width:100%;margin-bottom:8px">一鍵清空全部館</button><button id="convertAll" class="primary">一鍵轉換全部</button>
@@ -457,8 +460,20 @@ var lastVenue=1;
 try{lastVenue=parseInt(localStorage.getItem('photoLastVenue')||'1',10)||1;}catch(e){}
 
 var note=document.createElement('div');note.className='box';
-note.innerHTML='<b>改照片（晚上缺一兩張用）</b><div style="font-size:12.5px;color:#d8c9a3;margin-top:6px;line-height:1.8">選照片 → 每張打名字、選館別 → 打包下載 zip → 丟 sin05 上傳，自動解壓上線。<br>客評打法：名字-客評1。照片只在這支手機改名打包，不經過阿幹。</div>';
+note.innerHTML='<b>改照片（晚上缺一兩張用）</b><div style="font-size:12.5px;color:#d8c9a3;margin-top:6px;line-height:1.8">貼缺照片清單 → 照格子逐格選照片 → 打包下載 zip → 丟 sin05 上傳，自動解壓上線。<br>也可以自己選照片、打名字、選館別。<br>客評打法：名字-客評1。照片只在這支手機改名打包，不經過阿幹。</div>';
 p6.appendChild(note);
+
+var listBox=document.createElement('div');listBox.className='box';
+listBox.innerHTML='<b>貼缺照片清單</b><div style="font-size:12.5px;color:#d8c9a3;margin-top:6px;line-height:1.8">從 A 動態最下面複製缺照片清單，按「貼上清單」自動讀進來（第一次會跳允許，按允許就好），格子自動開好、館別名字填好，你逐格選照片就好。</div>';
+var listTa=document.createElement('textarea');
+listTa.placeholder='缺照片清單\n2館：心愛、波波、雲朵\n5館：某某、某某';
+listTa.style.cssText='min-height:86px;margin:10px 0 8px';
+var pasteBtn=document.createElement('button');pasteBtn.className='primary';pasteBtn.textContent='貼上清單';
+pasteBtn.style.cssText='width:100%;font-size:16px;letter-spacing:.12em;padding:13px;margin-bottom:8px';
+var listBtn=document.createElement('button');listBtn.textContent='照上面貼的開格子';
+listBtn.style.cssText='width:100%;font-size:15px;letter-spacing:.12em;padding:12px';
+listBox.appendChild(pasteBtn);listBox.appendChild(listTa);listBox.appendChild(listBtn);
+p6.appendChild(listBox);
 
 var pick=document.createElement('button');pick.className='primary';pick.textContent='選照片（可一次選多張）';
 pick.style.cssText='width:100%;font-size:16px;letter-spacing:.12em;padding:14px;margin-bottom:8px';
@@ -484,41 +499,123 @@ function refresh(){
   empty.style.display=items.length?'none':'block';
   pack.style.display=items.length?'block':'none';
   clear.style.display=items.length?'block':'none';
-  pack.textContent='打包下載 zip（'+items.length+' 張）';
+  var ready=items.filter(function(it){return it.file;}).length;
+  pack.textContent='打包下載 zip（已選 '+ready+' / 共 '+items.length+' 張）';
 }
 function venueOptions(sel){
   return VENUES.map(function(v){return '<option value="'+v.n+'"'+(v.n===sel?' selected':'')+'>'+v.n+'館 '+v.name+'</option>';}).join('');
+}
+function makeCard(it){
+  var card=document.createElement('div');card.className='phCard'+(it.file?'':' waiting');
+  card.innerHTML='<div class="phTop"></div><label>名字</label><input type="text" placeholder="例：心愛"><label>館別</label><select>'+venueOptions(it.venue)+'</select><button class="phDel" type="button">拿掉這張</button>';
+  var top=card.querySelector('.phTop');
+  function drawTop(){
+    top.innerHTML='';
+    if(it.file){
+      var img=document.createElement('img');img.alt='';img.src=it.url;img.title='點一下換照片';
+      img.style.cursor='pointer';img.onclick=function(){slotIn.click();};
+      top.appendChild(img);
+    }else{
+      var slot=document.createElement('button');slot.type='button';slot.className='phSlot';
+      slot.innerHTML='點我選照片<small>'+it.venue+'館「'+it.name+'」</small>';
+      slot.onclick=function(){slotIn.click();};
+      top.appendChild(slot);
+    }
+  }
+  var slotIn=document.createElement('input');slotIn.type='file';slotIn.accept='image/*';slotIn.style.display='none';
+  slotIn.onchange=function(){
+    var f=slotIn.files&&slotIn.files[0];slotIn.value='';
+    if(!f)return;
+    if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)){toast('這不是照片，換一張');return;}
+    if(it.url)URL.revokeObjectURL(it.url);
+    it.file=f;it.url=URL.createObjectURL(f);
+    card.classList.remove('waiting');drawTop();refresh();
+    toast(it.venue+'館「'+it.name+'」照片好了');
+  };
+  card.appendChild(slotIn);
+  drawTop();
+  var inp=card.querySelector('input'),sel=card.querySelector('select');
+  inp.value=it.name||'';
+  inp.oninput=function(){it.name=inp.value;};
+  inp.onchange=function(){it.name=inp.value;};
+  sel.onchange=function(){it.venue=parseInt(sel.value,10);lastVenue=it.venue;try{localStorage.setItem('photoLastVenue',String(lastVenue));}catch(e){}if(!it.file)drawTop();};
+  card.querySelector('.phDel').onclick=function(){
+    var i=items.indexOf(it);if(i>-1)items.splice(i,1);
+    if(it.url)URL.revokeObjectURL(it.url);
+    card.remove();refresh();
+  };
+  grid.appendChild(card);
+  return card;
 }
 function addFiles(files){
   var added=0;
   Array.prototype.forEach.call(files,function(f){
     if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name))return;
     var it={file:f,url:URL.createObjectURL(f),name:'',venue:lastVenue};
-    items.push(it);added++;
-    var card=document.createElement('div');card.className='phCard';
-    card.innerHTML='<img alt=""><label>名字</label><input type="text" placeholder="例：心愛"><label>館別</label><select>'+venueOptions(it.venue)+'</select><button class="phDel" type="button">拿掉這張</button>';
-    card.querySelector('img').src=it.url;
-    var inp=card.querySelector('input'),sel=card.querySelector('select');
-    inp.oninput=function(){it.name=inp.value;};
-    inp.onchange=function(){it.name=inp.value;};
-    sel.onchange=function(){it.venue=parseInt(sel.value,10);lastVenue=it.venue;try{localStorage.setItem('photoLastVenue',String(lastVenue));}catch(e){}};
-    card.querySelector('.phDel').onclick=function(){
-      var i=items.indexOf(it);if(i>-1)items.splice(i,1);
-      URL.revokeObjectURL(it.url);card.remove();refresh();
-    };
-    grid.appendChild(card);
+    items.push(it);added++;makeCard(it);
   });
   refresh();
   if(added)toast('已選 '+added+' 張，打名字選館別');
   else if(files.length)toast('這些不是照片，沒加進來');
 }
+/* 缺照片清單解析：缺照片清單 / N館：名字、名字（一館一行，可多館） */
+/*PARSE_START*/
+function parseMissingList(text){
+  var rows=[],bad=[];
+  String(text||'').split(/\r?\n/).forEach(function(line){
+    var t=line.trim();
+    if(!t||/^缺照片清單/.test(t))return;
+    var m=t.match(/^(\d{1,2})\s*館\s*[:：]\s*(.+)$/);
+    if(!m){bad.push(t);return;}
+    var names=m[2].split(/[、,，;；]/).map(function(x){return x.trim();}).filter(Boolean);
+    if(!names.length){bad.push(t);return;}
+    rows.push({venue:parseInt(m[1],10),names:names});
+  });
+  return {rows:rows,bad:bad};
+}
+/*PARSE_END*/
+function openFromText(text){
+  var r=parseMissingList(text);
+  if(!r.rows.length){
+    alert('看不懂這個清單，格式要像這樣：\n\n缺照片清單\n2館：心愛、波波、雲朵\n5館：某某、某某\n\n一館一行，從 A 動態最下面複製過來就好。');
+    return;
+  }
+  var opened=0,skipped=0;
+  r.rows.forEach(function(row){
+    row.names.forEach(function(nm){
+      var dup=items.some(function(it){return it.venue===row.venue&&cleanName(it.name)===cleanName(nm);});
+      if(dup){skipped++;return;}
+      var it={file:null,url:null,name:nm,venue:row.venue};
+      items.push(it);makeCard(it);opened++;
+    });
+  });
+  refresh();
+  var msg='開好 '+opened+' 格，逐格點「選照片」';
+  if(skipped)msg+='（'+skipped+' 個已經有格子，沒重複開）';
+  if(r.bad.length)msg+='\n這幾行看不懂，沒開：'+r.bad.join(' / ');
+  if(r.bad.length)alert(msg);else toast(msg);
+  if(opened)grid.scrollIntoView({behavior:'smooth',block:'start'});
+}
+listBtn.onclick=function(){openFromText(listTa.value);};
+pasteBtn.onclick=async function(){
+  try{
+    if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('no');
+    var text=await navigator.clipboard.readText();
+    if(!text||!text.trim()){alert('剪貼簿是空的，先去 A 動態最下面按「複製缺照片清單」，再回來按這顆。');return;}
+    listTa.value=text;
+    openFromText(text);
+  }catch(e){
+    alert('讀不到剪貼簿（可能剛剛按了拒絕）。沒關係，在下面格子長按貼上，再按「照上面貼的開格子」就好。');
+    listTa.focus();
+  }
+};
 fileIn.onchange=function(){addFiles(fileIn.files);fileIn.value='';};
 p6.addEventListener('dragover',function(e){e.preventDefault();});
 p6.addEventListener('drop',function(e){e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
 
 clear.onclick=function(){
   if(!confirm('清空全部 '+items.length+' 張照片？'))return;
-  items.forEach(function(it){URL.revokeObjectURL(it.url);});
+  items.forEach(function(it){if(it.url)URL.revokeObjectURL(it.url);});
   items=[];grid.innerHTML='';refresh();toast('已清空');
 };
 
@@ -586,6 +683,7 @@ pack.onclick=async function(){
   items.forEach(function(it,i){
     var nm=cleanName(it.name);
     if(!nm){bad.push('第 '+(i+1)+' 張還沒打名字');return;}
+    if(!it.file){bad.push(it.venue+'館「'+nm+'」還沒選照片');return;}
     var key=it.venue+'/'+nm;
     if(seen[key]){bad.push(it.venue+'館「'+nm+'」重複了');return;}
     seen[key]=1;it._clean=nm;
